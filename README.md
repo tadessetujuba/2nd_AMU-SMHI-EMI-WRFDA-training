@@ -39,10 +39,9 @@ Thirteen trainees working in different EMI sections participated in the program 
 
 ## Workshop Agenda
 
+Monday, August 24, 2026
 | Time | Activity |
 | :--- | :--- |
-
-Monday, August 24, 2026
 |9:00 – 9:15|	Registration of participants|
 |9:15 – 9:30|	Opening remark (SMHI/EMI)|
 |9:30 – 9:45|	Welcome and introduction of participants|
