@@ -70,6 +70,7 @@ Tuesday, August 25, 2026
 |15:00 – 15:15|	Coffee break|
 |15:15 – 16:15|	Practical 5: Diagnostics and innovation statistics|
 |16:15 – 17:00|	Practical 6: Single Observation Experiment|
+
 Wednesday, August 26, 2026
 | Time | Activity |
 | :--- | :--- |
