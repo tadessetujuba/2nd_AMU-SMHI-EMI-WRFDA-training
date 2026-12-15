@@ -39,5 +39,75 @@ Thirteen trainees working in different EMI sections participated in the program 
 
 ## Workshop Agenda
 
+| Time | Activity |
+| :--- | :--- |
+
+Monday, August 24, 2026
+|9:00 – 9:15|	Registration of participants|
+|9:15 – 9:30|	Opening remark (SMHI/EMI)|
+|9:30 – 9:45|	Welcome and introduction of participants|
+|9:45 – 10:30|	Lecture: Basics of Data Assimilation|
+|10:30 – 10:45|	Group photo and coffee break|
+|10:45 – 11:30|	Lecture: WRFDA System Overview|
+|11:30 – 12:30|	Introduction to Practical Sessions|
+|12:30 – 13:30|	Lunch break|
+|13:30 – 14:15|	Lecture: Observations (1) – Conventional Observation Pre-Processing|
+|14:15 – 15:00|	Practical 1: Installing tools and compiling OBSPROC|
+|15:00 – 15:15|	Coffee break|
+|15:15 – 16:00|	Practical 2: Running OBSPROC and Single Observation Test|
+|16:00 – 16:30|	Lecture: 3DVAR Algorithm – Theory and Setup|
+|16:30 – 17:00|	Lecture: Background Error (BE) Concept|
+
+Tuesday, August 25, 2026
+| Time | Activity |
+| :--- | :--- |
+|9:00 – 9:30|	Lecture: Background Error Modeling|
+|9:30 – 10:00|	Lecture: GEN_BE Methodology|
+|10:00 – 10:15|	Coffee break|
+|10:15 – 12:15|	Practical 3: Running GEN_BE|
+|12:15 – 12:30|	Lecture: WRFDA Workflow (3DVAR Cycle)|
+|12:30 – 13:30|	Lunch break|
+|13:30 – 15:00|	Practical 4: Running 3DVAR|
+|15:00 – 15:15|	Coffee break|
+|15:15 – 16:15|	Practical 5: Diagnostics and innovation statistics|
+|16:15 – 17:00|	Practical 6: Single Observation Experiment|
+Wednesday, August 26, 2026
+| Time | Activity |
+| :--- | :--- |
+|9:00 – 9:30|	Lecture: Quality Control in Data Assimilation|
+|9:30 – 10:30|	Practical 7: QC and assimilation experiment|
+|10:30 – 10:45|	Coffee break|
+|10:45 – 11:30|	Lecture: WRFDA Verification Methods|
+|11:30 – 12:00|	Lecture: Visualization and Diagnostics|
+|12:00 – 12:30|	Practical 8: Plotting innovations and analysis increments|
+|12:30 – 13:30|	Lunch break|
+|13:30 – 15:00|	Practical 9: Full Assimilation Case Study|
+|15:00 – 15:15|	Coffee break|
+|15:15 – 17:00|	Discussion|
+Thursday, August 27, 2026
+| Time | Activity |
+| :--- | :--- |
+|9:00 – 9:45|	Lecture: Hybrid 3DVAR / EnVar Methods|
+|9:45 – 10:45|	Practical 10: Running Hybrid DA|
+|10:45 – 11:00|	Coffee break|
+|11:00 – 11:45|	Lecture: Satellite Data Assimilation|
+|11:45 – 12:30|	Lecture: Radiance Data Assimilation|
+|12:30 – 13:30|	Lunch break|
+|13:30 – 15:00|	Practical 11: Radiance Assimilation|
+|15:00 – 15:15|	Coffee break|
+|15:15 – 17:00|	Discussion|
+Friday, August 28, 2026
+| Time | Activity |
+| :--- | :--- |
+|9:00 – 10:00|	Lecture: Radar Data Assimilation|
+|10:00 – 10:45|	Practical 12: Radar Data Processing|
+|10:45 – 11:00|	Coffee break|
+|11:00 – 12:30|	Practical 13: Radar Assimilation Experiment|
+|12:30 – 13:30|	Lunch break|
+|13:30 – 14:30|	Lecture: 4DVAR Theory|
+|14:30 – 15:45|	Practical 14: Running 4DVAR Example|
+|15:45 – 16:00|	Coffee break|
+|16:00 – 17:00|	Closing remarks & feedback, Certification|
+
 
 
