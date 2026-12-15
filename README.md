@@ -83,6 +83,7 @@ Wednesday, August 26, 2026
 |13:30 – 15:00|	Practical 9: Full Assimilation Case Study|
 |15:00 – 15:15|	Coffee break|
 |15:15 – 17:00|	Discussion|
+
 Thursday, August 27, 2026
 | Time | Activity |
 | :--- | :--- |
@@ -95,6 +96,7 @@ Thursday, August 27, 2026
 |13:30 – 15:00|	Practical 11: Radiance Assimilation|
 |15:00 – 15:15|	Coffee break|
 |15:15 – 17:00|	Discussion|
+
 Friday, August 28, 2026
 | Time | Activity |
 | :--- | :--- |
