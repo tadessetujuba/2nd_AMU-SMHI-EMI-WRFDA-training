@@ -1,0 +1,262 @@
+#===================================================================>
+
+# Installing WRFDA for 3DVAR Run
+
+Note: The source code for WRFDA and WRFPLUS are contained in the Basic WRF
+tar file. Although the WRF and WRFDA source code is packaged together, they can
+not be built together. To build basic WRF, one would need to download the tar file
+again and build it separately (in a separate directory). 
+
+# I-3DVAR
+> git clone https://github.com/wrf-model/WRF WRFDA
+
+> cd WRFDA
+
+This directory contains the WRFDA source, the WRFPLUS source (now fully integrated into WRF and TLM/ADJ code, located under the ‘wrftladj’ directory), external libraries, and fixed files. The following is a
+list of the system components and content for each subdirectory:
+
+Directory Name        Content
+var/da              WRFDA source code
+var/run             Fixed input files required by WRFDA, such as background error covariance, radiance-related files, CRTM coefficients and VARBC.in
+var/external        Libraries needed by WRFDA, includes CRTM, BUFR, LAPACK, BLAS
+var/obsproc         OBSPROC source code, namelist, and observation error files
+var/gen_be          Source code of gen_be, the utility to create background error statistics files
+var/build           Builds all .exe files.
+
+Note: Make sure the required libraries were all compiled using the same compiler
+that will be used to build WRFDA, since the libraries produced by one compiler may
+not be compatible with code compiled with another.
+
+
+> ./configure wrfda
+
+A list of configuration options should appear. Each option combines an operating system,
+a compiler type, and a parallelism option. Since the configuration script doesn’t check
+which compilers are actually installed on your system, be sure to select only among the
+options that you have available to you. The available parallelism options are singleprocessor (serial), shared-memory parallel (smpar), distributed-memory parallel (dmpar), and distributed-memory with shared-memory parallel (sm+dm). However, sharedmemory (smpar and sm+dm) options are not supported as of WRFDA Version 4.1, so we do not recommend selecting any of these options.
+
+
+
+select: 34                # Which means dampr GNU gfortran/gcc
+
+#===================================================================>
+
+If satellite radiance data are to be used, a Radiative Transfer Model (RTM) is required.
+The current RTM versions that WRFDA supports are CRTM V2.3.0 and RTTOV V12.3. The CRTM V2.3.0 source code is included in the WRFDA tar file, and is compiled automatically. No action is needed from the user. CRTM Coefficients can be downloaded
+here: http://www2.mmm.ucar.edu/wrf/users/wrfda/download/crtm_coeffs.html.
+
+> mkdir rttov
+> cd rttov
+> wget https://nwp-saf.eumetsat.int/site/user/awel3/?profiletab=downloadtab&fn=download&fname=RTTOV%20v12.3
+> tar -zxvf rttov123.tar.gz            #tar -xvJf rttov140.tar.xz
+
+> cd rttov/build
+> nano Makefile.local
+
+# Add/update the Makefile.local as below to include HDF5 directory
+
+HDF5_PREFIX=/root/awel/wrf-project/build_wrf/libraries/netcdf
+
+# uncomment those two lines also
+FFLAGS_HDF5=-D_RTTOV_HDF $(FFLAG_MOD)$(HDF5_PREFIX)/include
+LDFLAGS_HDF5=-L$(HDF5_PREFIX)/lib -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
+
+# Then save it and leave
+
+cd ..
+cd src
+../build/rttov_compile.sh
+
+# After successful compilation of RTTOV
+
+> nano ~/.bashrc
+
+export WRF_DIR=/root/awel/wrf-project/build_wrf/WRF
+export RTTOV=/root/awel/wrf-project/build_wrf/WRFDA/rttov
+
+> source ~/.bashrc
+
+# Step-by-Step: Compile Built-In CRTM 2.3.0 in WRFDA
+
+> cd ~/awel/wrf-project/build_wrf/WRFDA/var/external/crtm_2.3.0
+> make
+
+# You should see it compiling *.f90 and *.F90 files inside libsrc/.
+
+# If successful, it will generate:
+
+Object files in libsrc/ (e.g., *.o)
+
+A static library: libCRTM.a (or .a file you can link to WRFDA)
+
+ls libsrc/libCRTM.a
+
+#===================================================================>
+Build 3DVAR:
+
+cd WRFDA
+
+./compile all_wrfvar >& compile_3dvar.log
+
+# To check
+Successful compilation will produce 44 executables: 43 of which are in the var/build
+directory and linked in the var/da directory, with the 44th, obsproc.exe, found in the
+var/obsproc/src directory. You can list these executables by issuing the command:
+
+>ls -l var/build/*exe var/obsproc/src/obsproc.exe
+-rwxr-xr-x 1 user 885143 Apr 4 17:22 var/build/da_advance_time.exe
+-rwxr-xr-x 1 user 1162003 Apr 4 17:24 var/build/da_bias_airmass.exe
+-rwxr-xr-x 1 user 1143027 Apr 4 17:23 var/build/da_bias_scan.exe
+-rwxr-xr-x 1 user 1116933 Apr 4 17:23 var/build/da_bias_sele.exe
+-rwxr-xr-x 1 user 1126173 Apr 4 17:23 var/build/da_bias_verif.exe
+-rwxr-xr-x 1 user 1407973 Apr 4 17:23 var/build/da_rad_diags.exe
+-rwxr-xr-x 1 user 1249431 Apr 4 17:22 var/build/da_tune_obs_desroziers.exe
+-rwxr-xr-x 1 user 1186368 Apr 4 17:24 var/build/da_tune_obs_hollingsworth1.exe
+-rwxr-xr-x 1 user 1083862 Apr 4 17:24 var/build/da_tune_obs_hollingsworth2.exe
+-rwxr-xr-x 1 user 1193390 Apr 4 17:24 var/build/da_update_bc_ad.exe
+-rwxr-xr-x 1 user 1245842 Apr 4 17:23 var/build/da_update_bc.exe
+-rwxr-xr-x 1 user 1492394 Apr 4 17:24 var/build/da_verif_grid.exe
+-rwxr-xr-x 1 user 1327002 Apr 4 17:24 var/build/da_verif_obs.exe
+-rwxr-xr-x 1 user 26031927 Apr 4 17:31 var/build/da_wrfvar.exe
+-rwxr-xr-x 1 user 1933571 Apr 4 17:23 var/build/gen_be_addmean.exe
+-rwxr-xr-x 1 user 1944047 Apr 4 17:24 var/build/gen_be_cov2d3d_contrib.exe
+-rwxr-xr-x 1 user 1927988 Apr 4 17:24 var/build/gen_be_cov2d.exe
+-rwxr-xr-x 1 user 1945213 Apr 4 17:24 var/build/gen_be_cov3d2d_contrib.exe
+-rwxr-xr-x 1 user 1941439 Apr 4 17:24 var/build/gen_be_cov3d3d_bin3d_contrib.exe
+-rwxr-xr-x 1 user 1947331 Apr 4 17:24 var/build/gen_be_cov3d3d_contrib.exe
+-rwxr-xr-x 1 user 1931820 Apr 4 17:24 var/build/gen_be_cov3d.exe
+-rwxr-xr-x 1 user 1915177 Apr 4 17:24 var/build/gen_be_diags.exe
+-rwxr-xr-x 1 user 1947942 Apr 4 17:24 var/build/gen_be_diags_read.exe
+-rwxr-xr-x 1 user 1930465 Apr 4 17:24 var/build/gen_be_ensmean.exe
+-rwxr-xr-x 1 user 1951511 Apr 4 17:24 var/build/gen_be_ensrf.exe
+-rwxr-xr-x 1 user 1994167 Apr 4 17:24 var/build/gen_be_ep1.exe
+-rwxr-xr-x 1 user 1996438 Apr 4 17:24 var/build/gen_be_ep2.exe
+-rwxr-xr-x 1 user 2001400 Apr 4 17:24 var/build/gen_be_etkf.exe
+-rwxr-xr-x 1 user 1942988 Apr 4 17:24 var/build/gen_be_hist.exe
+-rwxr-xr-x 1 user 2021659 Apr 4 17:24 var/build/gen_be_stage0_gsi.exe
+-rwxr-xr-x 1 user 2012035 Apr 4 17:24 var/build/gen_be_stage0_wrf.exe
+-rwxr-xr-x 1 user 1973193 Apr 4 17:24 var/build/gen_be_stage1_1dvar.exe
+-rwxr-xr-x 1 user 1956835 Apr 4 17:24 var/build/gen_be_stage1.exe
+-rwxr-xr-x 1 user 1963314 Apr 4 17:24 var/build/gen_be_stage1_gsi.exe
+-rwxr-xr-x 1 user 1975042 Apr 4 17:24 var/build/gen_be_stage2_1dvar.exe
+-rwxr-xr-x 1 user 1938468 Apr 4 17:24 var/build/gen_be_stage2a.exe
+-rwxr-xr-x 1 user 1952538 Apr 4 17:24 var/build/gen_be_stage2.exe
+-rwxr-xr-x 1 user 1202392 Apr 4 17:22 var/build/gen_be_stage2_gsi.exe
+-rwxr-xr-x 1 user 1947836 Apr 4 17:24 var/build/gen_be_stage3.exe
+-rwxr-xr-x 1 user 1928353 Apr 4 17:24 var/build/gen_be_stage4_global.exe
+-rwxr-xr-x 1 user 1955622 Apr 4 17:24 var/build/gen_be_stage4_regional.exe
+-rwxr-xr-x 1 user 1924416 Apr 4 17:24 var/build/gen_be_vertloc.exe
+-rwxr-xr-x 1 user 2057673 Apr 4 17:24 var/build/gen_mbe_stage2.exe
+-rwxr-xr-x 1 user 2110993 Apr 4 17:32 var/obsproc/src/obsproc.exe
+
+> ls -l var/build/*exe var/obsproc/src/obsproc.exe|wc -l
+44
+
+# If the output is 44 it successful compilation of WRFDA
+
+grep -i wrfvar compile_3dvar.log     
+grep -i error compile_3dvar.log     # To search for error
+
+
+The main executable for running WRFDA is da_wrfvar.exe. Make sure it has been
+created after the compilation: it is fairly common that all the executables will be successfully compiled except this main executable. If this occurs, please check the compilation log file carefully for any errors.
+
+The basic gen_be utility for the regional model consists of gen_be_stage0_wrf.exe,
+gen_be_stage1.exe, gen_be_stage2.exe, gen_be_stage2a.exe,
+gen_be_stage3.exe, gen_be_stage4_regional.exe, and gen_be_diags.exe.
+da_update_bc.exe is used for updating the WRF lower and lateral boundary conditions
+before and after a new WRFDA analysis is generated. da_advance_time.exe is a very handy and useful tool for date/time manipulation. 
+obsproc.exe is the executable for preparing conventional observations for assimilation
+by WRFDA.
+
+# To count all .exe
+
+> find . -type f -name "*.exe"    # list
+> find . -type f -name "*.exe" | wc -l # count
+
+nano ~/.bashrc
+
+export WRFDA_DIR=/root/awel/wrf-project/build_wrf/WRFDA
+
+source ~/.bashrc
+
+
+# II:A- 4DVAR and WRFPLUS
+> git clone https://github.com/wrf-model/WRF WRFPLUS
+> cd WRFPLUS
+> ./configure wrfplus
+select: 18                        # Which means dmpar GNU gfortran/gcc
+
+As with 3D-Var, “serial” means single-processor, and “dmpar” means Distributed
+Memory Parallel (MPI). Be sure to select the same option for WRFPLUS as you will
+use for WRFDA.
+
+# Compile WRFPLUS
+> ./compile wrfplus >& compilewrfplus.out
+> tail -f compilewrfplus.out
+> ls -ls main/*.exe
+
+> nano ~/.bashrc
+
+export WRFPLUS_DIR=/home/research002/wrf/build_wrf/WRFPLUS  # Tangent linear/adjoint model for 4DVAR
+
+source ~/.bashrc
+
+
+
+# II:B- 4DVAR compilation
+git clone https://github.com/wrf-model/WRF WRFDA_4D
+cd WRFDA_4D
+./configure 4dvar
+select: 18           # Which means dmpar GNU gfortran/gcc
+
+# Again do what we did previously for 3DVAR compile both rttov and crtm
+
+mkdir rttov
+cd rttov
+wget https://nwp-saf.eumetsat.int/site/user/awel3/?profiletab=downloadtab&fn=download&fname=RTTOV%20v12.3
+tar -zxvf rttov123.tar.gz            #tar -xvJf rttov140.tar.xz
+
+cd rttov/build
+nano Makefile.local
+add/update
+
+HDF5_PREFIX=/home/research02/Desktop/wrf/BUILD_WRF/LIBRARIES/netcdf
+
+# uncomment those two lines also
+FFLAGS_HDF5=-D_RTTOV_HDF $(FFLAG_MOD)$(HDF5_PREFIX)/include
+LDFLAGS_HDF5=-L$(HDF5_PREFIX)/lib -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5
+
+#then save it and leave
+cd ..
+cd src
+../build/rttov_compile.sh
+
+gfortran
+default                   # Directory
+y
+after successful compilation of RTTOV
+nano ~/.bashrc
+
+export RTTOV=/root/awel/wrf-project/build_wrf/WRFDA4DVAR/rttov
+source ~/.bashrc
+
+## Step-by-Step: Compile Built-In CRTM 2.3.0 in WRFDA
+
+cd ~/awel/wrf-project/build_wrf/WRFDA/var/external/crtm_2.3.0
+make
+
+You should see it compiling *.f90 and *.F90 files inside libsrc/.
+
+If successful, it will generate:
+
+Object files in libsrc/ (e.g., *.o)
+
+A static library: libCRTM.a (or .a file you can link to WRFDA)
+
+ls libsrc/libCRTM.a
+
+
+./compile all_wrfvar >& wrf4dvar_compile.log
+
+ls -ls var/build/*.exe var/obsproc/*.exe

@@ -1,0 +1,299 @@
+# Run 3DVAR test case
+
+> cd $WORK_DIR
+> cp $DAT_DIR/namelist.input.3dvar namelist.input
+> ln -sf $WRFDA_DIR/run/LANDUSE.TBL .
+> ln -sf $DAT_DIR/wrfinput/wrfinput_d01 ./fg
+> ln -sf $WORK_DIR/obsproc/obs_gts_2024-07-22_00:00:00.3DVAR ./ob.ascii
+> ln -sf $DAT_DIR/be/be.dat .
+> ln -sf $WRFDA_DIR/var/da/da_wrfvar.exe .
+
+# Edit namelist as below 
+
+> sudo nano namelist.input
+
+<====================================================================>
+&wrfvar1
+var4d=false,
+print_detail_grad=false,
+/
+&wrfvar2
+/
+&wrfvar3
+ob_format=2,
+/
+&wrfvar4
+/
+&wrfvar5
+/
+&wrfvar6
+max_ext_its=1,
+ntmax=50,
+orthonorm_gradient=true,
+/
+&wrfvar7
+cv_options=5,
+/
+&wrfvar8
+/
+&wrfvar9
+/
+&wrfvar10
+test_transforms=false,
+test_gradient=false,
+/
+&wrfvar11
+/
+&wrfvar12
+/
+&wrfvar13
+/
+&wrfvar14
+/
+&wrfvar15
+/
+&wrfvar16
+/
+&wrfvar17
+/
+&wrfvar18
+analysis_date="2024-07-22_00:00:00.0000",
+/
+&wrfvar19
+/
+&wrfvar20
+/
+&wrfvar21
+time_window_min="2024-07-21_18:00:00.0000",
+/
+&wrfvar22
+time_window_max="2024-07-22_06:00:00.0000",
+/
+&time_control
+start_year=2024,
+start_month=07,
+start_day=22,
+start_hour=00,
+end_year=2024,
+end_month=07,
+end_day=22,
+end_hour=00,
+/
+&fdda
+/
+&domains
+e_we=196,
+e_sn=151,
+e_vert=45,
+dx=9000,
+dy=9000,
+/
+&dfi_control
+/
+&tc
+/
+&physics
+mp_physics=3,
+ra_lw_physics=1,
+ra_sw_physics=1,
+radt=60,
+sf_sfclay_physics=1,
+sf_surface_physics=1,
+bl_pbl_physics=1,
+cu_physics=1,
+cudt=5,
+num_soil_layers=5,
+mp_zero_out=2,
+co2tf=0,
+/
+&scm
+/
+&dynamics
+/
+&bdy_control
+/
+&grib2
+/
+&fire
+/
+&namelist_quilt
+/
+&perturbation
+/
+
+<=======================================================================>
+## Run WRFDA 3D-Var:
+
+> ./da_wrfvar.exe >& wrfda.log
+
+> tail -f rsl.error.0000
+
+# If successful run it shows the below messages
+root@Awel_DELL:~/awel/wrf-project/build_wrf/WRFDA/Training_2026/workdir$ tail -f rsl.out.0000
+   var_scaling used(3)         =         1.00000
+   var_scaling used(4)         =         1.00000
+   var_scaling used(5)         =         1.00000
+   Jb factor used              =         1.00000
+   Je factor used              =         1.00000
+   VarBC factor used           =         1.00000
+
+THM = T when use_theta_m =  0
+
+*** WRF-Var completed successfully ***
+
+Check output
+When WRFDA is completed, you should see a number of files in your working directory. Use the ls command to view them:
+
+root@Awel_DELL:~/awel/wrf-project/build_wrf/WRFDA/Training_2026/workdir$ ls
+LANDUSE.TBL       be_print.dat  check_max_iv      da_wrfvar.exe  grad_fn              jo                  obs.ascii       rsl.error.0000  wrf3dvar.log
+WRF-Var_plot.ncl  be_rf.dat     cost_fn           diffwrf.F90    gts_omb_oma_01       namelist.input      parame.in       rsl.out.0000    wrfvar_output
+be.dat            buddy_check   da_update_bc.exe  fg             gts_omb_oma_01.0000  namelist.output.da  qcstat_conv_01  statistics
+
+
+
+# There are several tools available for viewing the analysis increments. A netCDF file containing the analysis increment fields can be created with either ncdiff or ncbo.
+
+> ncview wrfvar_output
+
+#The resulting increment file can be quickly viewed using ncview:
+> ncdiff wrfvar_output fg increment.nc
+
+> ncview increment.nc
+
+# You should see differences in the fields P, QVAPOR, T, U, and V.
+
+cp $DAT_DIR/TOOLS/var/graphics/ncl/WRF-Var_plot.ncl .
+cp $DAT_DIR/TOOLS/var/graphics/ncl/WRF_contributed.ncl.test .
+
+# Edit WRF-Var_plot.ncl to provide the filenames, level index, field name, and what plot_data to plot for your case.
+nano WRF-Var_plot.ncl
+
+......
+first_guess = addfile("fg"+".nc", "r")
+analysis = addfile("wrfvar_output"+".nc", "r")
+......
+kl = 18
+var = "U"
+fg = first_guess->U
+an = analysis->U
+plot_data = an - fg
+; plot_data = an
+
+
+# Then run the ncl script
+
+ncl WRF-Var_plot.ncl
+
+evince WRF-VAR_U_level_18.pdf 
+OR
+sudo apt-get install mupdf
+mupdf WRF-VAR_U_level_18.pdf
+
+sudo apt-get install zathura
+zathura WRF-VAR_U_level_18.pdf
+
+<==================================================================================>
+
+# Update WRF lateral boundary conditions
+
+After creating an analysis, we have changed the initial conditions for the model. Therefore, if we want to use the analysis to create a forecast, the tendencies in the "wrfbdy" file should be adjusted based on these new initial conditions. This is done with da_update_bc.exe
+
+> cp $DAT_DIR/wrfinput/wrfbdy_d01 ./wrfbdy_d01
+
+# Also, copy the sample da_update_bc namelist (parame.in) and make sure all the variables are set correctly for this experiment:
+
+> cp $WRFDA_DIR/var/test/update_bc/parame.in .
+
+> ln -sf $WRFDA_DIR/var/build/da_update_bc.exe .
+
+#Edit parame.in as below
+> nano parame.in
+<==============================================================>
+&control_param
+da_file = './wrfvar_output'
+wrf_bdy_file = './wrfbdy_d01'
+wrf_input = '/home/research02/Desktop/wrf/BUILD_WRF/WRFDA/Training_2026/run/wrfinput/wrfinput_d01'
+domain_id = 1
+cycling = .false.
+debug = .true.
+update_lateral_bdy = .true.
+low_bdy_only = .false.
+update_lsm = .false.
+var4d_lbc = .false.
+/
+
+<========================================================================>
+save and exit
+
+> ./da_update_bc.exe
+
+# If successful run you got the following message at the end
+
+cal. tend: bdyname(  4)=QVAPOR_BTYE
+ put_var_3d_real_cdf: dims for QVAPOR_BYE      4
+  dimension            1         195
+  dimension            2          44
+  dimension            3          10
+  dimension            4           4
+ put_var_3d_real_cdf: dims for QVAPOR_BTYE      4
+  dimension            1         195
+  dimension            2          44
+  dimension            3          10
+  dimension            4           4
+ ==================================================================
+ Lateral boundary tendency updated.
+ Low boundary updated with wrf_input fields.
+ *** Update_bc completed successfully ***
+
+
+# Let we calculate the diff
+
+cdo diffv wrfbdy_d01 /home/research02/Desktop/wrf/BUILD_WRF/WRFDA/Training_2026/datdir/wrfinput/wrfbdy_d01
+
+# If successful run the following message print
+            Date     Time   Level Gridsize    Miss    Diff : S Z  Max_Absdiff Max_Reldiff : Parameter name
+     1 : 0000-00-00 00:00:00       1     6600       0    6597 : F F       3609.4     0.52598 : U_BXS
+     2 : 0000-00-00 00:00:00       2     6600       0    6598 : F F       3642.7     0.22128 : U_BXS
+     3 : 0000-00-00 00:00:00       3     6600       0    6599 : T F       3692.9     0.95389 : U_BXS
+     4 : 0000-00-00 00:00:00       4     6600       0    6597 : T F       3740.5     0.88420 : U_BXS
+     5 : 0000-00-00 00:00:00       5     6600       0    6595 : F F       3782.4     0.45293 : U_BXS
+     .
+     .
+     .
+  679 : 0000-00-00 00:00:00       1     8580       0    8076 : F T   7.3423e-07    0.040400 : QVAPOR_BTYE
+   680 : 0000-00-00 00:00:00       2     8580       0    8057 : F T   1.0736e-06     0.31044 : QVAPOR_BTYE
+   681 : 0000-00-00 00:00:00       3     8580       0    8060 : F T   1.5174e-06     0.17033 : QVAPOR_BTYE
+   682 : 0000-00-00 00:00:00       4     8580       0    8076 : F T   2.0713e-06     0.43006 : QVAPOR_BTYE
+   683 : 0000-00-00 00:00:00       5     8580       0    8057 : F T   2.7771e-06    0.086411 : QVAPOR_BTYE
+   684 : 0000-00-00 00:00:00       6     8580       0    8130 : F T   3.7933e-06     0.21415 : QVAPOR_BTYE
+   685 : 0000-00-00 00:00:00       7     8580       0    8092 : F T   4.5204e-06     0.69520 : QVAPOR_BTYE
+   686 : 0000-00-00 00:00:00       8     8580       0    8144 : F T   5.9421e-06     0.12725 : QVAPOR_BTYE
+   687 : 0000-00-00 00:00:00       9     8580       0    8142 : F T   9.2369e-06     0.56752 : QVAPOR_BTYE
+   688 : 0000-00-00 00:00:00      10     8580       0    8178 : F T   1.1979e-05     0.75813 : QVAPOR_BTYE
+  408 of 3616 records differ
+  364 of 3616 records differ more than 0.001
+cdo    diffn: Processed 54013760 values from 224 variables over 8 timesteps [2.44s 287MB]
+
+# Definition of output
+Field	                     Meaning
+ 408	                    Record number
+0000-00-00 00:00:00	    Placeholder time (not real)
+2	                    Vertical level
+3560	                    Grid point index
+T F	                    T: value exists in file1; F: not present or differs in file2
+0.0011574	            Value from file1
+0.99409	                    Value from file2
+QVAPOR_BTYE	            Variable name
+
+<============================================================================>
+
+# Then copy wrfvar_output and wrfbdy_d01 to WRF run directory
+
+# And replace the wrfinput_d01 with wrfvar_output as below
+
+> cd $WRF_DIR/run
+> scp $WORK_DIR/wrfvar_output .
+> rm -rf wrfbdy_d01
+> scp $WORK_DIR/wrfbdy_d01 .
+> rm -rf wrfinput_d01
+> mv wrfvar_output wrfinput_d01

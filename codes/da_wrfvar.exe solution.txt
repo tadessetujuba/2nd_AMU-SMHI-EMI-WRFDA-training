@@ -1,0 +1,26 @@
+# When we install wrfda when we got those error 
+
+/usr/bin/ld: cannot find -lhdf5_hl_f90cstub
+/usr/bin/ld: cannot find -lhdf5_f90cstub
+/usr/bin/ld: cannot find -lhdf5_hl_cpp
+
+# Why is this happening?
+# Your h5fc output shows that HDF5 libraries are installed in /root/awel/wrf-project/build_wrf/libraries/netcdf/lib.
+# However, WRFDA is looking for shared libraries (.so files) with slightly different names (*_f90cstub, *_cpp), but your system only has static libraries (.a files).
+
+#Solution: Symlink the Static Libraries
+Since you have .a files but WRFDA expects .so, you can create symbolic links to trick the linker:
+
+
+> cd /root/awel/wrf-project/build_wrf/libraries/netcdf/lib
+
+# Create symlinks for missing libraries
+> sudo ln -s libhdf5hl_fortran.a libhdf5_hl_f90cstub.a
+> sudo ln -s libhdf5_fortran.a libhdf5_f90cstub.a
+> sudo ln -s libhdf5_hl.a libhdf5_hl_cpp.a
+
+# Update library cache
+> sudo ldconfig
+
+>cd WRFDA
+And start compilation from beginning

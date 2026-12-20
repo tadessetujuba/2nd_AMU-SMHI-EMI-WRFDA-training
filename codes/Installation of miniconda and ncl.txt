@@ -1,0 +1,52 @@
+#===================================================================>
+
+# Installation of miniconda and ncl
+
+1. Verify Conda Installation
+# First, check if Conda is installed by running:
+
+> which conda
+
+# If Conda is installed, this command will return the path to the Conda executable. If it doesn’t, you’ll need to install Conda.
+
+2. Install Conda (if missing)
+
+# If Conda is not installed, download and install Miniconda (a minimal version of Anaconda):
+
+> wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+
+> bash Miniconda3-latest-Linux-x86_64.sh
+
+# Follow the installation prompts, and be sure to add Conda to your PATH when prompted.
+
+# Add Conda to PATH
+
+# If Conda is installed but not in your PATH, add it manually. Add the following line to your .bashrc (or .bash_profile depending on your system):
+
+edit .bashrc
+
+> nano ~/.bashrc
+. /root/miniconda3/etc/profile.d/conda.sh
+
+> source ~/.bashrc
+
+> conda -V
+
+#===================================================================>
+
+# Create a conda environment and install NCL
+
+# We recommend that you install NCL under a conda environment, which will be called ncl_stable in the examples below. You can call it whatever you want.
+
+From a UNIX terminal window in sh/bash mode, type:
+
+> conda create -n ncl_stable -c conda-forge ncl
+source activate ncl_stable
+
+> conda activate ncl_stable
+
+After following these steps, Conda should be accessible, and you should be able to activate your ncl_stable.
+
+You will need to run the "source activate ncl_stable" command every time you log out and log back in.
+
+#===================================================================>

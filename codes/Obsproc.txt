@@ -1,0 +1,339 @@
+#===================================================================>
+
+# Running Observation Preprocessor (OBSPROC)
+
+The OBSPROC program reads observations in LITTLE_R format (a text-based format, in
+use since the MM5 era). We have provided observations for the tutorial case, but for your own applications, you will have to prepare your own observation files. Please see
+http://www2.mmm.ucar.edu/wrf/users/wrfda/download/free_data.html for the sources of some
+freely-available observations. Because the raw observation data files have many possible
+formats, such as ASCII, BUFR, PREPBUFR, MADIS (note: a converter for MADIS data
+to LITTLE_R is available on the WRFDA website:
+To make the WRFDA system as general as possible, the LITTLE_R format was adopted as an intermediate observation data format for the WRFDA system, however, the conversion of the user-specific source data to LITTLE_R format is the user’s task. 
+
+The purpose of OBSPROC is to:-
+• Remove observations outside the specified temporal and spatial domains
+• Re-order and merge duplicate (in time and location) data reports
+• Retrieve pressure or height based on observed information using the hydrostatic assumption
+• Check multi-level observations for vertical consistency and superadiabatic conditions
+• Assign observation errors based on a pre-specified error file
+• Write out the observation file to be used by WRFDA in ASCII or BUFR format
+
+The OBSPROC program (obsproc.exe) should be found under the directory
+$WRFDA_DIR/var/obsproc/src if “compile all_wrfvar” completed successfully.
+
+#===================================================================>
+
+# To convert PREPBUFR to LITTLER
+# First let download PREPBUFR2LITTLER.tar
+
+# set some Data Assimilation directory
+
+> cd {path_to_dir}/WRFDA
+
+> mkdir Training_2026
+
+> cd Training_2026
+
+> mkdir datdir workdir
+
+> nano ~/.bashrc 
+
+export DAT_DIR=/root/awel/wrf-project/build_wrf/WRFDA/Training_2026/datdir
+export WORK_DIR=/root/awel/wrf-project/build_wrf/WRFDA/Training_2026/workdir
+
+> source ~/.bashrc
+ 
+> cd $DAT_DIR
+> wget https://www2.mmm.ucar.edu/wrf/users/wrfda/download/PREPBUFR2LITTLER.tar
+> tar xvf PREPBUFR2LITTLER.tar
+
+
+# NCEP ADP Global Upper Air and Surface Weather Observations (PREPBUFR format)
+# prebufr conventional data from NCEP website given below 
+
+https://rda.ucar.edu/datasets/d337000/
+https://gdex.ucar.edu/datasets/d337000/dataaccess/
+
+# After data downloaded
+
+#copy your data to PREPBUFR2LITTLER
+
+> cd PREPBUFR2LITTLER
+
+# edit compile
+> nano compile
+
+# make the compile as below by edit two line FC=   and LIBS=-L  , leave other as it is.
+
+ #! /bin/sh -x
+
+# Define the fortran compiler and options
+
+FC=gfortran            # focus on this 
+FLAGS=-O2
+LIBS=-L/root/awel/wrf-project/build_wrf/WRFDA/var/external/bufr     # focus on this one also
+
+${FC}  -c module_type.F90
+${FC}  -c prepbufr2littleR.f90
+${FC}  -o prepbufr2littleR.exe ${FLAGS} prepbufr2littleR.o module_type.o ${LIBS} -lbufr
+
+# save and exit
+
+> ./compile
+
+# The above compilation create prepbufr2littleR.exe
+
+# Copy conventional data file to PREPBUFR2LITTLER directory
+
+> scp $DAT_DIR/prepbufr.gdas.2024072200.nr .
+
+# Change the name of conventional data file into bufrfile
+
+> mv prepbufr.gdas.2024072200.nr bufrfile
+
+> ./prepbufr2littleR.exe
+
+# This create little_r format data which end with .txt
+
+
+
+# If you have multiple observation data in bufr format
+# Download data you want from this web: https://rda.ucar.edu/datasets/d337000/
+# and save in $DAT_DIR/obs
+
+# Write this bash code and save as run_bufrlittleR.sh, edit as you want
+
+> touch run_bufrlittleR.sh
+> nano run_bufrlittleR.sh
+
+#!/bin/bash
+
+BUFR_DIR="/root/awel/wrf-project/build_wrf/WRFDA/Training_2026/datdir/obs"   # bufr data directory
+EXE="/root/awel/wrf-project/build_wrf/WRFDA/Training_2026/datdir/PREPBUFR2LITTLER/prepbufr2littleR.exe"
+OUTPUT_DIR="./little_r_data"
+
+mkdir -p $OUTPUT_DIR
+
+TIMES=(2024072118 2024072200 2024072206)
+
+for ts in "${TIMES[@]}"; do
+    bufr_file="$BUFR_DIR/prepbufr.gdas.${ts}.nr"
+
+    if [[ -f "$bufr_file" ]]; then
+        echo "Processing $bufr_file..."
+        cp "$bufr_file" bufrfile
+
+        $EXE
+
+        # Move each output to uniquely named file per timestamp
+        for file in prepbufr2littleR_*.txt; do
+            base=$(basename "$file" | sed 's/prepbufr2littleR_//')
+            mv "$file" "$OUTPUT_DIR/${ts}_${base}"
+        done
+
+        rm -f bufrfile
+    else
+        echo "File not found: $bufr_file"
+    fi
+done
+
+echo "Processing complete! All individual obs files saved in $OUTPUT_DIR"
+
+
+# Then run it as below
+
+bash run_bufrlittleR.sh
+
+cd $DAT_DIR/PREPBUFR2LITTLER/little_r_data
+
+# Concatenating multiple observation files into one combined file called obs.list as below
+
+> cat 2024072118_ADPSFC.txt 2024072118_ADPUPA.txt 2024072200_ADPSFC.txt 2024072200_ADPUPA.txt 2024072206_ADPSFC.txt 2024072206_ADPUPA.txt > obs.list
+
+# Then copy obs.list to your working directory
+scp $DAT_DIR/PREPBUFR2LITTLER/little_r_data/obs.list .
+
+#===================================================================>
+
+a. OBSPROC for 3DVAR
+
+As an example, to prepare the observation file at the analysis time, all the observations in
+the range ±6h will be processed, which means that (in the example case) the observations
+between 18h and 06h are treated as the observations at 0h. 
+
+OBSPROC requires at least 3 files to run successfully:
+• A namelist file (namelist.obsproc)
+• An observation error file (obserr.txt)
+• One or more observation files(i.e 2024072200_ADPSFC.txt OR obs.list)
+• Optionally, a table for specifying the elevation information for marine observations over the US Great Lakes (msfc.tbl)
+
+> cd $WORK_DIR
+> scp -r $WRFPLUS_DIR/var/obsproc/ .
+> cd obsproc
+> cp namelist.obsproc.3dvar.wrfvar-tut namelist.obsproc
+
+Next, edit the namelist file, namelist.obsproc, to accommodate your experiments.
+You will likely only need to change variables listed under records 1, 2, 6, 7, and 8. See
+$WRFDA_DIR/var/obsproc/README.namelist, or the section OBSPROC namelist variables for details. You should pay special attention to the record 7 and record 8 variables:
+these will determine the domain for which observations will be written to the output observation file. Alternatively, if you do not wish to filter the observations spatially, you
+can set domain_check_h = .false. under &record4.
+
+# Copy or link the sample observation file to the obsproc directory.
+
+> ln -sf $DAT_DIR/PREPBUFR2LITTLER/2024072200_ADPSFC.txt .                 # For single file
+> ln -sf $DAT_DIR/PREPBUFR2LITTLER/little_r_data/obs.list .                # For multiple 
+
+nano namelist.obsproc
+
+
+&record1
+ obs_gts_filename = 'obs.list',
+ obs_err_filename = 'obserr.txt',
+ fg_format         = 'WRF',
+ gts_from_mmm_archive = .false.,
+/
+
+&record2
+ time_window_min  = '2024-07-21_18:00:00',
+ time_analysis    = '2024-07-22_00:00:00',
+ time_window_max  = '2024-07-22_06:00:00',
+/
+
+&record3
+ max_number_of_obs        = 400000,
+ fatal_if_exceed_max_obs  = .TRUE.,
+/
+
+&record4
+ qc_test_vert_consistency = .TRUE.,
+ qc_test_convective_adj   = .TRUE.,
+ qc_test_above_lid        = .TRUE.,
+ remove_above_lid         = .false.,
+ domain_check_h           = .true.,
+ Thining_SATOB            = .false.,
+ Thining_SSMI             = .false.,
+ Thining_QSCAT            = .false.,
+ calc_psfc_from_qnh       = .true.,
+/
+
+&record5
+ print_gts_read           = .TRUE.,
+ print_gpspw_read         = .TRUE.,
+ print_recoverp           = .TRUE.,
+ print_duplicate_loc      = .TRUE.,
+ print_duplicate_time     = .TRUE.,
+ print_recoverh           = .TRUE.,
+ print_qc_vert            = .TRUE.,
+ print_qc_conv            = .TRUE.,
+ print_qc_lid             = .TRUE.,
+ print_uncomplete         = .TRUE.,
+/
+
+&record6
+ ptop =  1000.0,
+ base_pres       = 100000.0,
+ base_temp       = 290.0,
+ base_lapse      = 50.0,
+ base_strat_temp = 215.0,
+ base_tropo_pres = 20000.0,
+/
+
+&record7
+ IPROJ        = 3,                  ! 3 = Mercator
+ PHIC         = 9.145,              ! ref_lat from namelist.wps
+ XLONC         = 40.418,            ! ref_lon from namelist.wps
+ TRUELAT1      = 8.255,             ! truelat1 from namelist.wps
+ TRUELAT2      = 0.0,               ! Not used in Mercator, set to 0.0
+ MOAD_CEN_LAT  = 9.145,             ! same as PHIC (model center latitude)
+ STANDARD_LON  = 40.418,            ! same as ref_lon (central longitude)
+/
+&record8
+ IDD     = 1,
+ MAXNES  = 1,
+ NESTIX  = 218,      ! e_we from your domain
+ NESTJX  = 161,      ! e_sn from your domain
+ DIS     = 9.0,      ! grid spacing in km (9000 m)
+ NUMC    = 1,        ! number of nests
+ NESTI   = 1,        ! start index in x
+ NESTJ   = 1,        ! start index in y
+/
+
+&record9
+ PREPBUFR_OUTPUT_FILENAME = 'prepbufr_output_filename',
+ PREPBUFR_TABLE_FILENAME = 'prepbufr_table_filename',
+ OUTPUT_OB_FORMAT = 2
+ use_for          = '3DVAR',
+ num_slots_past   = 6,
+ num_slots_ahead  = 6,
+ write_synop = .true.,
+ write_ship  = .true.,
+ write_metar = .true.,
+ write_buoy  = .true.,
+ write_pilot = .true.,
+ write_sound = .true.,
+ write_amdar = .true.,
+ write_satem = .true.,
+ write_satob = .true.,
+ write_airep = .true.,
+ write_gpspw = .true.,
+ write_gpsztd= .true.,
+ write_gpsref= .true.,
+ write_gpseph= .true.,
+ write_ssmt1 = .true.,
+ write_ssmt2 = .true.,
+ write_ssmi  = .true.,
+ write_tovs  = .true.,
+ write_qscat = .true.,
+ write_profl = .true.,
+ write_bogus = .true.,
+ write_airs  = .true.,
+ /
+
+> ./obsproc.exe >& obsproc.out
+
+
+Look for obs_gts_2024-07-22_00:00:00.3DVAR in your working directory. That is the main output from obsproc. You can open it using a text editor to check its content; it should look similar to this.
+
+*.diag are diagnostic files. The writing of these files are controlled by the namelist settings under &record5. You should see (among other files):
+
+obs_duplicate_loc.diag: contains info about stations with multiple observations of the same type within your specified time window. For 3DVAR, if there are multiple observations of the same type at the same location, only one will be kept.
+obs_gts_read.diag: lists every observation read from the LITTLE_R input file, followed by a note if it was rejected due to being outside of the specified domain or outside the specified time window.
+obs_qc1.diag: first set of quality control checks: looks for and attempts to correct temperature and wind spikes as well as super-adiabatic conditions in sounding observations
+obs_qc2.diag: second set of quality control checks: looks for observations above the specified model top
+obs_recover_height.diag and obs_recover_pressure.diag: lists observations where missing height or pressure was recovered from other observed variables combined with the reference state
+obs_uncomplete.diag: remove observations that consist only of missing data
+HEIGHT.txt, PRES.txt, RH.txt, SPD.txt, TEMP.txt, and UV.txt are observation errors in plain-text format for easy reference. Most names are self-explanatory. However, since some wind observations are of wind speed/direction while others are of the wind's U- and V-components, there are multiple files for wind errors. DIR.txt and SPD.txt are used for wind direction and speed errors respectively, while UV.txt is for U- and V-wind component errors.
+
+
+Graphics
+
+cd $DAT_DIR
+> wget https://www2.mmm.ucar.edu/wrf/users/wrfda/download/V38/WRFDA_V3.8_TOOLS.tar.gz
+> tar -zxvf WRFDA_V3.8_TOOLS.tar.gz
+
+
+You can use an NCL script, provided at /root/awel/wrf-project/build_wrf/WRFDA/Training_2026/datdir/TOOLS/var/graphics/ncl/plot_ob_ascii_loc.ncl, to see the locations of observations contained in obs_gts_2024-07-22_00:00:00.3DVAR
+
+cp $DAT_DIR/TOOLS/var/graphics/ncl/plot_ob_ascii_loc.ncl .
+
+Edit plot_ob_ascii_loc.ncl to provide the date, filenames and options of your case.
+
+......
+date = "2024072200"
+obfile = "obs_gts_2024-07-22_00:00:00.3DVAR"
+fgfile = "/root/awel/wrf-project/build_wrf/WRF/run/wrfinput_d01" ; for retrieving mapping info
+out_type = "pdf"
+plotname = "./obsloc"+date
+......
+
+Run the NCL script
+
+ncl plot_ob_ascii_loc.ncl
+
+sudo apt update
+sudo apt install xpdf
+
+xpdf obsloc2024072200.pdf
+
+
+

@@ -1,0 +1,248 @@
+# 4DVAR Test case 
+
+> cd WRFDA_4DVAR
+> mkdir Training_2026
+> cd Training_2026
+> mkdir datdir workdir
+
+sudo nano ~/.bashrc
+
+export WRFDA4D_DAT_DIR=/root/awel/wrf-project/build_wrf/WRFDA_4DVAR/Training_2026/datdir
+export WRFDA4D_WORK_DIR=/root/awel/wrf-project/build_wrf/WRFDA_4DVAR/Training_2026/datdir
+
+source ~/.bashrc
+
+# Copy this file WRFDAV3.9-testdata.tar.gz into datdir
+> cd datdir
+> tar -zxvf WRFDAV3.9-testdata.tar.gz
+> cd $WRFDA4D_WORK_DIR
+> ln -fs /root/awel/wrf-project/build_wrf/WRFDA_4DVAR/var/da/da_wrfvar.exe .
+
+# Link the observational data
+
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020512/ob01.ascii ob01.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020513/ob02.ascii ob02.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020514/ob03.ascii ob03.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020515/ob04.ascii ob04.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020516/ob05.ascii ob05.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020517/ob06.ascii ob06.ascii
+ln -fs $WRFDA4D_DAT_DIR/ob/2008020518/ob07.ascii ob07.ascii
+
+# Link first guess
+ln -fs $WRFDA4D_DAT_DIR/rc/2008020512/wrfinput_d01 .
+ln -fs $WRFDA4D_DAT_DIR/rc/2008020512/wrfbdy_d01 .
+ln -fs wrfinput_d01 fg
+
+
+# Link BE and LANDUSE.TBL,GENPARM.TBL, etc.
+ln -fs $WRFDA4D_DAT_DIR/be/be.dat .
+ln -fs $WRFDA_DIR/run/LANDUSE.TBL .
+ln -fs $WRFDA_DIR/run/GENPARM.TBL .
+ln -fs $WRFDA_DIR/run/SOILPARM.TBL .
+ln -fs $WRFDA_DIR/run/VEGPARM.TBL .
+ln –fs $WRFDA_DIR/run/RRTM_DATA_DBL RRTM_DATA
+
+# 3) Copy the sample namelist
+> cp $WRFDA4D_DAT_DIR/namelist.input.4dvar namelist.input
+
+# 4) Edit necessary namelist variables, link optional files
+WRFDA 4D-Var has the capability to consider lateral boundary conditions as control
+variables as well during minimization. The namelist variable var4d_lbc=true turns
+on this capability. To enable this option, WRF 4D-Var needs not only the first guess at
+the beginning of the time window, but also the first guess at the end of the time window.
+
+> ln -fs $WRFDA4D_DAT_DIR/rc/2008020518/wrfinput_d01 fg02
+
+Please note: WRFDA beginners should not use this option until you have a good understanding of the 4D-Var lateral boundary conditions control. To disable this feature, make sure var4d_lbc in namelist.input is set to false.
+
+# If you use PREPBUFR format data, set ob_format=1 in &wrfvar3 in namelist.input.
+> ln -fs  $WRFDA4D_DAT_DIR/ob/2008020512/gdas1.t12z.prepbufr.nr ob01.bufr
+> ln -fs  $WRFDA4D_DAT_DIR/ob/2008020518/gdas1.t18z.prepbufr.nr ob02.bufr
+
+#
+> ln -fs /root/awel/wrf-project/build_wrf/WRF/run/CAMtr_volume_mixing_ratio* .
+
+> ln -fs /root/awel/wrf-project/build_wrf/WRFDA_4DVAR/run/RRT* .
+
+Although 3DVAR could run successfully, 4DVAR invokes the nonlinear forecast model (NLM), tangent linear model (TLM), and 
+adjoint model (ADM), which require the double-precision runtime tables.
+
+> rm RRTM_DATA
+> ln -fs /root/awel/wrf-project/build_wrf/WRFDA_4DVAR/run/RRTM_DATA_DBL RRTM_DATA
+> ls -l RRTM_DATA
+
+# This results:  RRTM_DATA -> /root/awel/wrf-project/build_wrf/WRFDA_4DVAR/run/RRTM_DATA_DBL
+
+# Result
+
+After replacing RRTM_DATA with a symbolic link to RRTM_DATA_DBL, the 4DVAR simulation proceeded successfully without the radiation-table error.
+
+Edit namelist.input to match your experiment settings. The most important namelist variables related to 4D-Var are listed below. Please refer to README.namelist under the $WRFDA_DIR/var directory. A common mistake users make is in the time information settings. The rules are: analysis_date, time_window_min and start_xxx in &time_control should always be equal to each other; time_window_max and end_xxx
+should always be equal to each other; and run_hours is the difference between start_xxx and end_xxx, which is the length of the 4D-Var time window.
+
+# Edit namelist.input
+
+sudo nano namelist.input
+
+<=====================================================================>
+
+&wrfvar1
+var4d=true,
+var4d_lbc=false,
+var4d_bin=3600,
+var4d_bin_rain=21600,
+print_detail_outerloop=false,
+print_detail_grad=false,
+/
+&wrfvar2
+/
+&wrfvar3
+ob_format=2,
+/
+&wrfvar4
+use_synopobs=true,
+use_shipsobs=true,
+use_metarobs=true,
+use_soundobs=true,
+use_pilotobs=true,
+use_airepobs=true,
+use_geoamvobs=true,
+use_polaramvobs=true,
+use_bogusobs=true,
+use_buoyobs=true,
+use_profilerobs=true,
+use_satemobs=true,
+use_gpspwobs=true,
+use_gpsrefobs=true,
+use_qscatobs=true,
+use_rainobs=false,
+/
+&wrfvar5
+check_max_iv=true,
+/
+&wrfvar6
+max_ext_its=1,
+ntmax=50,
+orthonorm_gradient=true,
+/
+&wrfvar7
+cv_options=5,
+/
+&wrfvar8
+/
+&wrfvar9
+/
+&wrfvar10
+test_transforms=false,
+test_gradient=false,
+/
+&wrfvar11
+cv_options_hum=1,
+check_rh=0,
+sfc_assi_options=1,
+calculate_cg_cost_fn=false,
+/
+&wrfvar12
+/
+&wrfvar13
+/
+&wrfvar14
+/
+&wrfvar15
+/
+&wrfvar16
+/
+&wrfvar17
+/
+&wrfvar18
+analysis_date="2008-02-05_12:00:00.0000",
+/
+&wrfvar19
+/
+&wrfvar20
+/
+&wrfvar21
+time_window_min="2008-02-05_12:00:00.0000",
+/
+&wrfvar22
+time_window_max="2008-02-05_18:00:00.0000",
+/
+&time_control
+run_hours=6,
+start_year=2008,
+start_month=02,
+start_day=05,
+start_hour=12,
+end_year=2008,
+end_month=02,
+end_day=05,
+end_hour=18,
+interval_seconds=21600,
+debug_level=0,
+force_use_old_data=T
+/
+&domains
+time_step=360,
+e_we=90,
+e_sn=60,
+e_vert=41,
+p_top_requested=5000,
+interp_type=1,
+t_extrap_type=1,
+dx=60000,
+dy=60000,
+smooth_option=0,
+/
+&fdda
+/
+&dfi_control
+/
+&tc
+/
+&physics
+mp_physics=3,
+ra_lw_physics=1,
+ra_sw_physics=1,
+radt=30,
+sf_sfclay_physics=1,
+sf_surface_physics=1,
+bl_pbl_physics=1,
+cu_physics=1,
+cudt=5,
+num_soil_layers=5,
+mp_zero_out=2,
+co2tf=0,
+/
+&scm
+/
+&dynamics
+w_damping=1,
+diff_opt=1,
+km_opt=4,
+dampcoef=0.01,
+time_step_sound=4,
+base_temp=290.0,
+use_baseparam_fr_nml=true,
+use_theta_m = 0
+/
+&bdy_control
+specified=true,
+real_data_init_type=3,
+/
+&grib2
+/
+&namelist_quilt
+/
+&perturbation
+trajectory_io=true,
+enable_identity=false,
+jcdfi_use=false,
+jcdfi_diag=1,
+jcdfi_penalty=1000.0,
+/
+
+<===================================================================================================>
+
+# Save the edited namelist and run wrfda 4dvar
+
+> ./da_wrfvar.exe >& wrfda.log

@@ -1,0 +1,77 @@
+# II:A- 4DVAR and WRFPLUS
+> git clone https://github.com/wrf-model/WRF WRFPLUS
+> cd WRFPLUS
+> ./configure wrfplus
+select: 18                        # Which means dmpar GNU gfortran/gcc
+
+As with 3D-Var, “serial” means single-processor, and “dmpar” means Distributed
+Memory Parallel (MPI). Be sure to select the same option for WRFPLUS as you will
+use for WRFDA.
+
+# Compile WRFPLUS
+> ./compile wrfplus >& compilewrfplus.out
+> tail -f compilewrfplus.out
+> ls -ls main/*.exe
+
+> nano ~/.bashrc
+
+export WRFPLUS_DIR=/home/research002/wrf/build_wrf/WRFPLUS  # Tangent linear/adjoint model for 4DVAR
+
+source ~/.bashrc
+
+# II:B- 4DVAR compilation
+git clone https://github.com/wrf-model/WRF WRFDA_4D
+cd WRFDA_4D
+./configure 4dvar
+select: 18           # Which means dmpar GNU gfortran/gcc
+
+# Again do what we did previously for 3DVAR compile both rttov and crtm
+
+mkdir rttov
+cd rttov
+wget https://nwp-saf.eumetsat.int/site/user/awel3/?profiletab=downloadtab&fn=download&fname=RTTOV%20v12.3
+tar -zxvf rttov123.tar.gz            #tar -xvJf rttov140.tar.xz
+
+cd rttov/build
+nano Makefile.local
+add/update
+
+HDF5_PREFIX=/home/research02/Desktop/wrf/BUILD_WRF/LIBRARIES/netcdf
+
+# uncomment those two lines also
+FFLAGS_HDF5=-D_RTTOV_HDF $(FFLAG_MOD)$(HDF5_PREFIX)/include
+LDFLAGS_HDF5=-L$(HDF5_PREFIX)/lib -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5
+
+#then save it and leave
+cd ..
+cd src
+../build/rttov_compile.sh
+
+gfortran
+default                   # Directory
+y
+after successful compilation of RTTOV
+nano ~/.bashrc
+
+export RTTOV=/root/awel/wrf-project/build_wrf/WRFDA4DVAR/rttov
+source ~/.bashrc
+
+## Step-by-Step: Compile Built-In CRTM 2.3.0 in WRFDA
+
+cd ~/awel/wrf-project/build_wrf/WRFDA/var/external/crtm_2.3.0
+make
+
+You should see it compiling *.f90 and *.F90 files inside libsrc/.
+
+If successful, it will generate:
+
+Object files in libsrc/ (e.g., *.o)
+
+A static library: libCRTM.a (or .a file you can link to WRFDA)
+
+ls libsrc/libCRTM.a
+
+
+./compile all_wrfvar >& wrf4dvar_compile.log
+
+ls -ls var/build/*.exe var/obsproc/*.exe
